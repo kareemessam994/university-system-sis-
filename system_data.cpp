@@ -297,13 +297,7 @@ int main() {
 
     load_Data();
 
-    cout << "Courses: " << courseCount << endl;
-    cout << "Students: " << studentCount << endl;
-    cout << "Admins: " << adminCount << endl;
-    cout << "Registrations: " << registrationCount << endl;
-
-    cout << "Enrolled students in Programming: "
-         << courses[0].EnrolledCount << endl;
-
+    save_Data();
+    
     return 0;
 }
