@@ -16,7 +16,7 @@ struct course{
 };
 
 struct student{
-    int ID;
+    string ID;
     string Name;
     string Password;
     int MaxCreditHours;
@@ -30,7 +30,7 @@ struct registration{
 };
 
 struct admin{
-    int ID;
+    string ID;
     string Name;
     string Password;
 };
