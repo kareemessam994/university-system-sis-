@@ -326,3 +326,39 @@ int main() {
     }
     return 0;
 }
+void adminLogout() {
+    cout << "Logout successful.\n";
+}
+
+void adminMenu() {
+    int choice;
+
+    while (true) {
+        cout << "\n===== Admin Menu =====\n";
+        cout << "1. Add a new course\n";
+        cout << "2. View enrollment report\n";
+        cout << "3. Logout\n";
+        cout << "Choose: ";
+        cin >> choice;
+
+        if (choice == 1) {
+            cout << "Add course here\n";
+        }
+        else if (choice == 2) {
+            cout << "Report here\n";
+        }
+        else if (choice == 3) {
+            adminLogout();
+            return;   // leaves the admin menu
+        }
+        else {
+            cout << "Invalid choice.\n";
+        }
+    }
+}
+
+int main() {
+    adminMenu();
+    cout << "Back to main menu.\n";
+    return 0;
+}
