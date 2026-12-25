@@ -233,3 +233,96 @@ int main()
     save_Data();
     return 0;
 }
+Course courses[MAX_COURSES];
+int courseCount = 0;   // number of courses currently stored
+
+// Reads an int safely; keeps asking until the user types a valid number
+int readInt(const string& prompt) {
+    int value;
+    cout << prompt;
+    while (!(cin >> value)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Invalid input. Please enter a number: ";
+    }
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    return value;
+}
+
+// Returns true if a course with this ID already exists
+bool courseIdExists(int ID) {
+    for (int i = 0; i < courseCount; i++) {
+        if (courses[i].ID == ID)
+            return true;
+    }
+    return false;
+}
+
+void addCourse() {
+    if (courseCount >= MAX_COURSES) {
+        cout << "Cannot add more courses: the course list is full.\n";
+        return;
+    }
+
+    Course c;
+
+    c.ID = readInt("Enter course ID: ");
+    if (courseIdExists(c.ID)) {
+        cout << "Error: a course with this ID already exists.\n";
+        return;
+    }
+
+    cout << "Enter course name: ";
+    getline(cin, c.Name);
+    if (c.Name.empty()) {
+        cout << "Error: the name cannot be empty.\n";
+        return;
+    }
+
+    c.CreditHours = readInt("Enter credit hours: ");
+    if (c.CreditHours <= 0) {
+        cout << "Error: credit hours must be positive.\n";
+        return;
+    }
+
+    c.day = readInt("Enter day (1-5): ");
+    if (c.day < 1 || c.day > 5) {
+        cout << "Error: day must be between 1 and 5.\n";
+        return;
+    }
+
+    c.StartHour = readInt("Enter start hour (8-18): ");
+    c.duration = readInt("Enter duration (hours): ");
+    if (c.duration <= 0) {
+        cout << "Error: duration must be positive.\n";
+        return;
+    }
+    if (c.StartHour < 8 || c.StartHour + c.duration > 18) {
+        cout << "Error: the session must be between 8:00 and 18:00.\n";
+        return;
+    }
+
+    c.capacity = readInt("Enter capacity: ");
+    if (c.capacity <= 0) {
+        cout << "Error: capacity must be positive.\n";
+        return;
+    }
+
+    c.enrolledCount = 0;            // a new course starts with 0 students
+
+    courses[courseCount] = c;       // store in the next available slot
+    courseCount++;
+
+    cout << "Course added successfully.\n";
+}
+
+int main() {
+    addCourse();
+
+    if (courseCount > 0) {
+        cout << "\nSaved: " << courses[0].Name
+             << " | credits: " << courses[0].creditHours
+             << " | day: " << courses[0].Day << endl;
+    }
+    return 0;
+}
