@@ -256,3 +256,103 @@ void studentMenu(int studentid) {
         }
     } while (choice != 5);
 }
+Course courses[MAX_COURSES];
+int courseCount = 0;
+
+Registration registrations[MAX_REGISTRATIONS];
+int registrationCount = 0;
+
+// Returns the array index of the course with this ID, or -1 if not found
+int findCourseIndex(int CourseID) {
+    for (int i = 0; i < courseCount; i++) {
+        if (courses[i].ID == CourseID)
+            return i;
+    }
+    return -1;
+}
+
+void viewTimetable(int StudentID) {
+    // Step 1: collect the indexes of this student's ACTIVE courses
+    int timetable[MAX_COURSES];
+    int count = 0;
+
+    for (int i = 0; i < registrationCount; i++) {
+        if (registrations[i].StudentID == StudentID &&
+            registrations[i].status == "Active") {
+            int idx = findCourseIndex(registrations[i].CourseID);
+            if (idx != -1 && count < MAX_COURSES) {
+                timetable[count] = idx;
+                count++;
+            }
+        }
+    }
+
+    if (count == 0) {
+        cout << "You have no active courses.\n";
+        return;
+    }
+
+    // Step 2: bubble sort by day, then by start hour
+    for (int i = 0; i < count - 1; i++) {
+        for (int j = 0; j < count - 1 - i; j++) {
+            Course a = courses[timetable[j]];
+            Course b = courses[timetable[j + 1]];
+
+            bool shouldSwap = (a.Day > b.Day) ||
+                              (a.Day == b.Day && a.StartHour > b.StartHour);
+
+            if (shouldSwap) {
+                int temp = timetable[j];
+                timetable[j] = timetable[j + 1];
+                timetable[j + 1] = temp;
+            }
+        }
+    }
+
+    // Step 3: print the timetable and add up the credit hours
+    int totalCredits = 0;
+
+    cout << "\n===== My Timetable =====\n";
+    cout << left << setw(6) << "Day"
+         << setw(14) << "Time"
+         << setw(8) << "ID"
+         << setw(25) << "Course"
+         << "Credits\n";
+    cout << "-------------------------------------------------------\n";
+
+    for (int i = 0; i < count; i++) {
+        Course c = courses[timetable[i]];
+        int endHour = c.StartHour + c.Duration;
+
+        string time = to_string(c.StartHour) + ":00-" + to_string(endHour) + ":00";
+
+        cout << left << setw(6) << c.Day
+             << setw(14) << time
+             << setw(8) << c.id
+             << setw(25) << c.Name
+             << c.CreditHours << "\n";
+
+        totalCredits += c.CreditHours;
+    }
+
+    cout << "-------------------------------------------------------\n";
+    cout << "Total registered credit hours: " << totalCredits << "\n";
+}
+
+int main() {
+    // Sample data just to test the function
+    courses[0] = {101, "Programming", 3, 3, 10, 2, 30, 1};
+    courses[1] = {102, "Calculus",    3, 1, 9,  2, 40, 1};
+    courses[2] = {103, "Physics",     4, 1, 13, 3, 25, 1};
+    courses[3] = {104, "English",     2, 2, 8,  1, 35, 0};
+    courseCount = 4;
+
+    registrations[0] = {1, 1, 101, "Active"};
+    registrations[1] = {2, 1, 102, "Active"};
+    registrations[2] = {3, 1, 103, "Active"};
+    registrations[3] = {4, 1, 104, "Dropped"};   // should NOT appear
+    registrationCount = 4;
+
+    viewTimetable(1);   // student ID 1
+    return 0;
+}
