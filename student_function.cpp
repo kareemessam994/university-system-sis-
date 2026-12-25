@@ -356,3 +356,47 @@ int main() {
     viewTimetable(1);   // student ID 1
     return 0;
 }
+void studentLogout() {
+    cout << "Logout successful.\n";
+}
+
+void studentMenu() {
+    int choice;
+
+    while (true) {
+        cout << "\n===== Student Menu =====\n";
+        cout << "1. View and search courses\n";
+        cout << "2. Register for a course\n";
+        cout << "3. Drop a course\n";
+        cout << "4. View my timetable\n";
+        cout << "5. Logout\n";
+        cout << "Choose: ";
+        cin >> choice;
+
+        if (choice == 1) {
+            cout << "View courses here\n";
+        }
+        else if (choice == 2) {
+            cout << "Register here\n";
+        }
+        else if (choice == 3) {
+            cout << "Drop here\n";
+        }
+        else if (choice == 4) {
+            cout << "Timetable here\n";
+        }
+        else if (choice == 5) {
+            studentLogout();
+            return;   // leaves the student menu
+        }
+        else {
+            cout << "Invalid choice.\n";
+        }
+    }
+}
+
+int main() {
+    studentMenu();
+    cout << "Back to main menu.\n";
+    return 0;
+}
