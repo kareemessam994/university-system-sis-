@@ -1,0 +1,557 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <iomanip>
+#include <cctype>
+#include <cstdlib>
+using namespace std;
+
+struct course {
+    int ID;
+    string Name;
+    int CreditHours;
+    int Day;
+    int StartHour;
+    int Duration;
+    int Capacity;
+    int EnrolledCount;
+};
+
+struct student {
+    string ID;
+    string Name;
+    string Password;
+    int MaxCreditHours;
+};
+
+struct registration {
+    int ID;
+    string StudentID;
+    int CourseID;
+    string Status;
+};
+
+struct admin {
+    string ID;
+    string Name;
+    string Password;
+};
+
+const int MAX_COURSES = 15;
+const int MAX_STUDENTS = 10;
+const int MAX_REGISTRATIONS = 40;
+const int MAX_ADMINS = 5;
+
+course courses[MAX_COURSES];
+student students[MAX_STUDENTS];
+registration registrations[MAX_REGISTRATIONS];
+admin admins[MAX_ADMINS];
+
+int courseCount = 0;
+int studentCount = 0;
+int registrationCount = 0;
+int adminCount = 0;
+
+string readLine(const string& prompt) {
+    string text;
+    cout << prompt;
+    if (!getline(cin, text)) {
+        cout << endl;
+        exit(0);
+    }
+    if (!text.empty() && text[text.length() - 1] == '\r')
+        text.erase(text.length() - 1);
+    return text;
+}
+
+string readText(const string& prompt) {
+    while (true) {
+        string text = readLine(prompt);
+        if (text.find_first_not_of(" \t") != string::npos && text.find('|') == string::npos)
+            return text;
+        cout << "Invalid input. It cannot be empty or contain '|'." << endl;
+    }
+}
+
+bool isNumber(const string& text) {
+    if (text.empty() || text.length() > 6) return false;
+    for (size_t i = 0; i < text.length(); i++)
+        if (!isdigit((unsigned char)text[i])) return false;
+    return true;
+}
+
+int readInt(const string& prompt) {
+    while (true) {
+        string text = readLine(prompt);
+        if (isNumber(text)) return stoi(text);
+        cout << "Invalid input. Please enter a whole number." << endl;
+    }
+}
+
+string toLower(string s) {
+    for (size_t i = 0; i < s.length(); i++)
+        s[i] = (char)tolower((unsigned char)s[i]);
+    return s;
+}
+
+int findbyid(int courseid) {
+    for (int i = 0; i < courseCount; i++)
+        if (courses[i].ID == courseid) return i;
+    return -1;
+}
+
+int findStudentIndex(const string& studentid) {
+    for (int i = 0; i < studentCount; i++)
+        if (students[i].ID == studentid) return i;
+    return -1;
+}
+
+bool isActive(int r, const string& studentid) {
+    return registrations[r].StudentID == studentid && registrations[r].Status == "Active";
+}
+
+bool checknot(const string& studentid, int courseid) {
+    for (int i = 0; i < registrationCount; i++)
+        if (isActive(i, studentid) && registrations[i].CourseID == courseid)
+            return true;
+    return false;
+}
+
+int totalCredits(const string& studentid) {
+    int total = 0;
+    for (int i = 0; i < registrationCount; i++) {
+        if (isActive(i, studentid)) {
+            int j = findbyid(registrations[i].CourseID);
+            if (j != -1) total += courses[j].CreditHours;
+        }
+    }
+    return total;
+}
+
+void save_Data() {
+    ofstream cf("courses.txt"), sf("students.txt"), af("admins.txt"), rf("registrations.txt");
+    if (!cf || !sf || !af || !rf) {
+        cout << "Warning: could not save the data." << endl;
+        return;
+    }
+    for (int i = 0; i < courseCount; i++)
+        cf << courses[i].ID << '|' << courses[i].Name << '|' << courses[i].CreditHours << '|'
+           << courses[i].Day << '|' << courses[i].StartHour << '|' << courses[i].Duration << '|'
+           << courses[i].Capacity << '\n';
+    for (int i = 0; i < studentCount; i++)
+        sf << students[i].ID << '|' << students[i].Name << '|' << students[i].Password << '|'
+           << students[i].MaxCreditHours << '\n';
+    for (int i = 0; i < adminCount; i++)
+        af << admins[i].ID << '|' << admins[i].Name << '|' << admins[i].Password << '\n';
+    for (int i = 0; i < registrationCount; i++)
+        rf << registrations[i].ID << '|' << registrations[i].StudentID << '|'
+           << registrations[i].CourseID << '|' << registrations[i].Status << '\n';
+}
+
+bool split(string line, string field[], int n) {
+    if (!line.empty() && line[line.length() - 1] == '\r')
+        line.erase(line.length() - 1);
+    stringstream ss(line);
+    string part;
+    int count = 0;
+    while (getline(ss, part, '|')) {
+        if (count == n) return false;
+        field[count++] = part;
+    }
+    return count == n;
+}
+
+void loadSampleData() {
+    course c[6] = {
+        {101, "Programming",   3, 1, 10, 2, 30, 0},
+        {102, "Calculus",      3, 2,  9, 2, 40, 0},
+        {103, "Physics",       4, 1, 13, 3, 25, 0},
+        {104, "English",       2, 3,  8, 1, 35, 0},
+        {105, "Discrete Math", 3, 4, 11, 2, 30, 0},
+        {106, "Digital Logic", 3, 5, 14, 2, 20, 0}
+    };
+    student s[3] = {
+        {"26sAli0", "Ali",  "pass123", 18},
+        {"26sSar1", "Sara", "pass123", 18},
+        {"26sOma2", "Omar", "pass123", 18}
+    };
+    registration r[4] = {
+        {1, "26sAli0", 101, "Active"},
+        {2, "26sAli0", 102, "Active"},
+        {3, "26sSar1", 103, "Active"},
+        {4, "26sOma2", 104, "Dropped"}
+    };
+    for (int i = 0; i < 6; i++) courses[courseCount++] = c[i];
+    for (int i = 0; i < 3; i++) students[studentCount++] = s[i];
+    for (int i = 0; i < 4; i++) registrations[registrationCount++] = r[i];
+    admins[adminCount++] = {"A1", "Admin", "admin123"};
+}
+
+void countEnrolled() {
+    for (int i = 0; i < courseCount; i++) courses[i].EnrolledCount = 0;
+    for (int i = 0; i < registrationCount; i++) {
+        int j = findbyid(registrations[i].CourseID);
+        if (j != -1 && registrations[i].Status == "Active")
+            courses[j].EnrolledCount++;
+    }
+}
+
+void load_Data() {
+    ifstream cf("courses.txt");
+    if (!cf) {
+        loadSampleData();
+        countEnrolled();
+        save_Data();
+        return;
+    }
+    ifstream sf("students.txt"), af("admins.txt"), rf("registrations.txt");
+    string line, f[7];
+
+    while (courseCount < MAX_COURSES && getline(cf, line))
+        if (split(line, f, 7) && isNumber(f[0]) && isNumber(f[2]) && isNumber(f[3]) &&
+            isNumber(f[4]) && isNumber(f[5]) && isNumber(f[6]))
+            courses[courseCount++] = {stoi(f[0]), f[1], stoi(f[2]), stoi(f[3]),
+                                      stoi(f[4]), stoi(f[5]), stoi(f[6]), 0};
+    while (studentCount < MAX_STUDENTS && getline(sf, line))
+        if (split(line, f, 4) && isNumber(f[3]))
+            students[studentCount++] = {f[0], f[1], f[2], stoi(f[3])};
+    while (adminCount < MAX_ADMINS && getline(af, line))
+        if (split(line, f, 3))
+            admins[adminCount++] = {f[0], f[1], f[2]};
+    while (registrationCount < MAX_REGISTRATIONS && getline(rf, line))
+        if (split(line, f, 4) && isNumber(f[0]) && isNumber(f[2]))
+            registrations[registrationCount++] = {stoi(f[0]), f[1], stoi(f[2]), f[3]};
+
+    if (adminCount == 0) admins[adminCount++] = {"A1", "Admin", "admin123"};
+    countEnrolled();
+}
+
+void printCourse(int i) {
+    cout << "ID: " << courses[i].ID
+         << " | " << courses[i].Name
+         << " | Credits: " << courses[i].CreditHours
+         << " | Day: " << courses[i].Day
+         << " | " << courses[i].StartHour << ":00-"
+         << courses[i].StartHour + courses[i].Duration << ":00"
+         << " | Seats left: " << courses[i].Capacity - courses[i].EnrolledCount
+         << endl;
+}
+
+void searchCourses() {
+    int option = readInt("Search by: 1) ID  2) Name  3) View all\nChoice: ");
+    if (option == 1) {
+        int index = findbyid(readInt("Enter course ID: "));
+        if (index == -1) cout << "Course not found." << endl;
+        else printCourse(index);
+    } else if (option == 2) {
+        string name = toLower(readText("Enter course name: "));
+        bool found = false;
+        for (int i = 0; i < courseCount; i++) {
+            if (toLower(courses[i].Name).find(name) != string::npos) {
+                printCourse(i);
+                found = true;
+            }
+        }
+        if (!found) cout << "Course not found." << endl;
+    } else if (option == 3) {
+        if (courseCount == 0) cout << "No courses available." << endl;
+        for (int i = 0; i < courseCount; i++) printCourse(i);
+    } else {
+        cout << "Invalid choice." << endl;
+    }
+}
+
+bool creditlimit(const string& studentid, int courseindex) {
+    int allowed = students[findStudentIndex(studentid)].MaxCreditHours;
+    int total = totalCredits(studentid) + courses[courseindex].CreditHours;
+    if (total > allowed) {
+        cout << "Credit limit exceeded. Total would be " << total
+             << " and the limit is " << allowed << "." << endl;
+        return false;
+    }
+    return true;
+}
+
+bool overlap(const string& studentid, int courseindex) {
+    course n = courses[courseindex];
+    for (int i = 0; i < registrationCount; i++) {
+        if (!isActive(i, studentid)) continue;
+        int j = findbyid(registrations[i].CourseID);
+        if (j == -1) continue;
+        course o = courses[j];
+        if (o.Day == n.Day && n.StartHour < o.StartHour + o.Duration &&
+            o.StartHour < n.StartHour + n.Duration) {
+            cout << "Time conflict with " << o.Name << "." << endl;
+            return true;
+        }
+    }
+    return false;
+}
+
+void registerCourse(const string& studentid) {
+    int courseid = readInt("Enter the course ID: ");
+    int courseindex = findbyid(courseid);
+    if (courseindex == -1) {
+        cout << "Course does not exist." << endl;
+        return;
+    }
+    if (findStudentIndex(studentid) == -1) {
+        cout << "Student not found." << endl;
+        return;
+    }
+    if (checknot(studentid, courseid)) {
+        cout << "You are already registered in this course." << endl;
+        return;
+    }
+    if (courses[courseindex].EnrolledCount >= courses[courseindex].Capacity) {
+        cout << "Course is full." << endl;
+        return;
+    }
+    if (!creditlimit(studentid, courseindex) || overlap(studentid, courseindex))
+        return;
+
+    int slot = registrationCount;
+    if (slot == MAX_REGISTRATIONS) {
+        slot = 0;
+        while (slot < MAX_REGISTRATIONS && registrations[slot].Status == "Active") slot++;
+        if (slot == MAX_REGISTRATIONS) {
+            cout << "Registration list is full." << endl;
+            return;
+        }
+    } else {
+        registrationCount++;
+    }
+    registrations[slot] = {slot + 1, studentid, courseid, "Active"};
+    courses[courseindex].EnrolledCount++;
+    save_Data();
+    cout << "Registered successfully in " << courses[courseindex].Name << "." << endl;
+}
+
+void dropCourse(const string& studentid) {
+    int courseid = readInt("Enter the course ID to drop: ");
+    int courseindex = findbyid(courseid);
+    if (courseindex == -1) {
+        cout << "Course does not exist." << endl;
+        return;
+    }
+    for (int i = 0; i < registrationCount; i++) {
+        if (isActive(i, studentid) && registrations[i].CourseID == courseid) {
+            registrations[i].Status = "Dropped";
+            courses[courseindex].EnrolledCount--;
+            save_Data();
+            cout << "Course dropped successfully." << endl;
+            return;
+        }
+    }
+    cout << "You are not registered in this course." << endl;
+}
+
+void viewTimetable(const string& studentid) {
+    int timetable[MAX_COURSES];
+    int count = 0;
+    for (int i = 0; i < registrationCount; i++) {
+        if (isActive(i, studentid)) {
+            int j = findbyid(registrations[i].CourseID);
+            if (j != -1 && count < MAX_COURSES) timetable[count++] = j;
+        }
+    }
+    if (count == 0) {
+        cout << "You have no active courses." << endl;
+        return;
+    }
+    for (int i = 0; i < count - 1; i++) {
+        for (int j = 0; j < count - 1 - i; j++) {
+            course a = courses[timetable[j]];
+            course b = courses[timetable[j + 1]];
+            if (a.Day > b.Day || (a.Day == b.Day && a.StartHour > b.StartHour)) {
+                int temp = timetable[j];
+                timetable[j] = timetable[j + 1];
+                timetable[j + 1] = temp;
+            }
+        }
+    }
+    cout << "\n===== My Timetable =====\n" << left
+         << setw(6) << "Day" << setw(14) << "Time" << setw(8) << "ID"
+         << setw(25) << "Course" << "Credits" << endl;
+    for (int i = 0; i < count; i++) {
+        course c = courses[timetable[i]];
+        string time = to_string(c.StartHour) + ":00-" + to_string(c.StartHour + c.Duration) + ":00";
+        cout << left << setw(6) << c.Day << setw(14) << time << setw(8) << c.ID
+             << setw(25) << c.Name << c.CreditHours << endl;
+    }
+    cout << "Total registered credit hours: " << totalCredits(studentid) << endl;
+}
+
+void studentMenu(const string& studentid) {
+    int choice;
+    do {
+        cout << "\n===== Student Menu =====\n"
+             << "1. View and search courses\n2. Register for a course\n3. Drop a course\n"
+             << "4. View my timetable\n5. Log out" << endl;
+        choice = readInt("Choice: ");
+        switch (choice) {
+            case 1: searchCourses(); break;
+            case 2: registerCourse(studentid); break;
+            case 3: dropCourse(studentid); break;
+            case 4: viewTimetable(studentid); break;
+            case 5: cout << "Logged out." << endl; break;
+            default: cout << "Invalid option." << endl;
+        }
+    } while (choice != 5);
+}
+
+void addCourse() {
+    if (courseCount >= MAX_COURSES) {
+        cout << "Cannot add more courses: the course list is full." << endl;
+        return;
+    }
+    course c;
+    c.ID = readInt("Enter course ID: ");
+    if (c.ID <= 0 || findbyid(c.ID) != -1) {
+        cout << "Error: the ID must be positive and unique." << endl;
+        return;
+    }
+    c.Name = readText("Enter course name: ");
+    c.CreditHours = readInt("Enter credit hours: ");
+    c.Day = readInt("Enter day (1-5): ");
+    c.StartHour = readInt("Enter start hour (8-17): ");
+    c.Duration = readInt("Enter duration (hours): ");
+    c.Capacity = readInt("Enter capacity: ");
+    c.EnrolledCount = 0;
+
+    if (c.CreditHours <= 0 || c.Duration <= 0 || c.Capacity <= 0) {
+        cout << "Error: credit hours, duration and capacity must be positive." << endl;
+    } else if (c.Day < 1 || c.Day > 5) {
+        cout << "Error: day must be between 1 and 5." << endl;
+    } else if (c.StartHour < 8 || c.StartHour + c.Duration > 18) {
+        cout << "Error: the session must be between 8:00 and 18:00." << endl;
+    } else {
+        courses[courseCount++] = c;
+        save_Data();
+        cout << "Course added successfully." << endl;
+    }
+}
+
+void report() {
+    cout << left << setw(8) << "ID" << setw(25) << "Name" << setw(10) << "Capacity"
+         << setw(10) << "Enrolled" << setw(6) << "Free" << "Occupancy" << endl;
+    for (int h = 0; h < courseCount; h++) {
+        double occupancy = 0;
+        if (courses[h].Capacity > 0)
+            occupancy = 100.0 * courses[h].EnrolledCount / courses[h].Capacity;
+        cout << left << setw(8) << courses[h].ID << setw(25) << courses[h].Name
+             << setw(10) << courses[h].Capacity << setw(10) << courses[h].EnrolledCount
+             << setw(6) << courses[h].Capacity - courses[h].EnrolledCount
+             << fixed << setprecision(1) << occupancy << '%' << endl;
+    }
+}
+
+void viewreg() {
+    int courseid = readInt("Enter the course ID: ");
+    int index = findbyid(courseid);
+    if (index == -1) {
+        cout << "Course not found." << endl;
+        return;
+    }
+    cout << "Students in " << courses[index].Name << ":" << endl;
+    int count = 0;
+    for (int k = 0; k < registrationCount; k++) {
+        if (registrations[k].CourseID == courseid && registrations[k].Status == "Active") {
+            int s = findStudentIndex(registrations[k].StudentID);
+            cout << ++count << ". " << registrations[k].StudentID << " - "
+                 << (s != -1 ? students[s].Name : "(unknown student)") << endl;
+        }
+    }
+    if (count == 0) cout << "There are no students registered in this course." << endl;
+}
+
+void adminMenu() {
+    int choice;
+    do {
+        cout << "\n===== Admin Menu =====\n"
+             << "1. Add a new course\n2. View enrollment report\n"
+             << "3. View registered students of a course\n4. Log out" << endl;
+        choice = readInt("Choice: ");
+        switch (choice) {
+            case 1: addCourse(); break;
+            case 2: report(); break;
+            case 3: viewreg(); break;
+            case 4: cout << "Logged out." << endl; break;
+            default: cout << "Invalid option." << endl;
+        }
+    } while (choice != 4);
+}
+
+void adminLogin() {
+    for (int attempt = 0; attempt < 3; attempt++) {
+        string name = readText("Name: ");
+        string password = readText("Password: ");
+        for (int i = 0; i < adminCount; i++) {
+            if (name == admins[i].Name && password == admins[i].Password) {
+                cout << "Welcome, " << name << "." << endl;
+                adminMenu();
+                return;
+            }
+        }
+        cout << "Wrong name or password." << endl;
+    }
+}
+
+void studentLogin() {
+    for (int attempt = 0; attempt < 3; attempt++) {
+        string name = readText("Name: ");
+        string password = readText("Password: ");
+        for (int i = 0; i < studentCount; i++) {
+            if (name == students[i].Name && password == students[i].Password) {
+                cout << "Welcome, " << name << ". Your ID: " << students[i].ID << endl;
+                studentMenu(students[i].ID);
+                return;
+            }
+        }
+        cout << "Wrong name or password." << endl;
+    }
+}
+
+void signUp() {
+    if (studentCount >= MAX_STUDENTS) {
+        cout << "No space for new accounts." << endl;
+        return;
+    }
+    string name = readText("Name: ");
+    for (int i = 0; i < studentCount; i++) {
+        if (toLower(students[i].Name) == toLower(name)) {
+            cout << "This name is already taken." << endl;
+            return;
+        }
+    }
+    string password = readText("Password: ");
+    if (password != readText("Password again: ")) {
+        cout << "Passwords do not match." << endl;
+        return;
+    }
+    string id = "26s" + name.substr(0, 3) + to_string(studentCount);
+    students[studentCount++] = {id, name, password, 18};
+    save_Data();
+    cout << "Account created. Your ID: " << id << endl;
+    studentMenu(id);
+}
+
+int main() {
+    load_Data();
+    int choice;
+    do {
+        cout << "\n===== University Course Registration =====\n"
+             << "1. Admin log in\n2. Student log in\n3. Student sign up\n4. Exit" << endl;
+        choice = readInt("Choice: ");
+        switch (choice) {
+            case 1: adminLogin(); break;
+            case 2: studentLogin(); break;
+            case 3: signUp(); break;
+            case 4: cout << "Goodbye." << endl; break;
+            default: cout << "Invalid option." << endl;
+        }
+    } while (choice != 4);
+    save_Data();
+    return 0;
+}
